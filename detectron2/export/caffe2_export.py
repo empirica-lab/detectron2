@@ -59,6 +59,9 @@ def export_onnx_model(model, inputs):
                 inputs,
                 f,
                 operator_export_type=OperatorExportTypes.ONNX_ATEN_FALLBACK,
+                # The exporter this code is written for; PyTorch >= 2.9 defaults to the
+                # torch.export based one
+                dynamo=False,
                 # verbose=True,  # NOTE: uncomment this for debugging
                 # export_params=True,
             )
