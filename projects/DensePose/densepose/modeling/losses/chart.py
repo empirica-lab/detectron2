@@ -274,7 +274,8 @@ class DensePoseChartLoss:
                  this loss is handled by `produce_mask_losses` instead
         """
         fine_segm_gt = packed_annotations.fine_segm_labels_gt[
-            interpolator.j_valid  # pyre-ignore[16]
+            # pyrefly: ignore [missing-attribute]
+            interpolator.j_valid
         ]
         fine_segm_est = interpolator.extract_at_points(
             densepose_predictor_outputs.fine_segm,
@@ -283,6 +284,7 @@ class DensePoseChartLoss:
             w_ylo_xhi=interpolator.w_ylo_xhi[:, None],  # pyre-ignore[16]
             w_yhi_xlo=interpolator.w_yhi_xlo[:, None],  # pyre-ignore[16]
             w_yhi_xhi=interpolator.w_yhi_xhi[:, None],  # pyre-ignore[16]
+        # pyrefly: ignore [missing-attribute]
         )[interpolator.j_valid, :]
         return {
             "loss_densepose_I": F.cross_entropy(fine_segm_est, fine_segm_gt.long()) * self.w_part,

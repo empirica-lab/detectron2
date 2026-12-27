@@ -16,6 +16,8 @@ from detectron2.utils.file_io import PathManager
 from ..utils import maybe_prepend_base_path
 from .frame_selector import FrameSelector, FrameTsList
 
+_AVError = getattr(av, "AVError", OSError)
+
 FrameList = List[av.frame.Frame]  # pyre-ignore[16]
 FrameTransform = Callable[[torch.Tensor], torch.Tensor]
 
@@ -34,7 +36,6 @@ def list_keyframes(video_fpath: str, video_stream_idx: int = 0) -> FrameTsList:
     """
     try:
         with PathManager.open(video_fpath, "rb") as io:
-            # pyre-fixme[16]: Module `av` has no attribute `open`.
             container = av.open(io, mode="r")
             stream = container.streams.video[video_stream_idx]
             keyframes = []
@@ -46,7 +47,7 @@ def list_keyframes(video_fpath: str, video_stream_idx: int = 0) -> FrameTsList:
             while True:
                 try:
                     container.seek(pts + 1, backward=False, any_frame=False, stream=stream)
-                except av.AVError as e:
+                except _AVError as e:
                     # the exception occurs when the video length is exceeded,
                     # we then return whatever data we've already collected
                     logger = logging.getLogger(__name__)
@@ -81,6 +82,7 @@ def list_keyframes(video_fpath: str, video_stream_idx: int = 0) -> FrameTsList:
                     return keyframes
                 if packet.is_keyframe:
                     keyframes.append(pts)
+            # pyrefly: ignore [unreachable]
             return keyframes
     except OSError as e:
         logger = logging.getLogger(__name__)
@@ -98,7 +100,7 @@ def list_keyframes(video_fpath: str, video_stream_idx: int = 0) -> FrameTsList:
 
 def read_keyframes(
     video_fpath: str, keyframes: FrameTsList, video_stream_idx: int = 0
-) -> FrameList:  # pyre-ignore[11]
+) -> FrameList:
     """
     Reads keyframe data from a video file.
 
@@ -112,7 +114,6 @@ def read_keyframes(
     """
     try:
         with PathManager.open(video_fpath, "rb") as io:
-            # pyre-fixme[16]: Module `av` has no attribute `open`.
             container = av.open(io)
             stream = container.streams.video[video_stream_idx]
             frames = []
@@ -121,7 +122,7 @@ def read_keyframes(
                     container.seek(pts, any_frame=False, stream=stream)
                     frame = next(container.decode(video=0))
                     frames.append(frame)
-                except av.AVError as e:
+                except _AVError as e:
                     logger = logging.getLogger(__name__)
                     logger.warning(
                         f"Read keyframes: Error seeking video file {video_fpath}, "
@@ -264,6 +265,7 @@ class VideoKeyframeDataset(Dataset):
             else None
         )
 
+    # pyrefly: ignore [bad-override-param-name]
     def __getitem__(self, idx: int) -> Dict[str, Any]:
         """
         Gets selected keyframes from a given video
